@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Groups</title>
+    <style>
+        body { font-family: Arial; background:#eef2f5; padding:40px; }
+        .box { background:white; padding:20px; max-width:500px; margin:auto; border-radius:8px; }
+        input, button { width:100%; padding:10px; margin-top:10px; }
+        button { background:#28a745; color:white; border:none; border-radius:5px; }
+        .group { padding:10px; background:#fff; margin-top:10px; border-radius:5px; border:1px solid #ddd; }
+    </style>
+</head>
+<body>
+
+<div class="box">
+
+    <h2>Your Groups</h2>
+
+    {% for g in groups %}
+        <div class="group">
+            {{ g.group_name }}
+            <form action="/group_chat" method="POST">
+                <input type="hidden" name="group_id" value="{{ g.id }}">
+                <button>Open Chat</button>
+            </form>
+        </div>
+    {% endfor %}
+
+    <hr>
+
+    <h3>Create Group</h3>
+    <form method="POST" action="/create_group">
+        <input name="group_name" placeholder="Group Name" required>
+        <button type="submit">Create</button>
+    </form>
+
+    <br>
+    <a href="/chat">← Back to Chat</a>
+
+</div>
+
+</body>
+</html>

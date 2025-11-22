@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login</title>
+    <meta charset="utf-8">
+    <style>
+        body{font-family:Arial;background:linear-gradient(135deg,#ACB6E5,#8c915e);height:100vh;display:flex;align-items:center;justify-content:center;margin:0}
+        .card{background:#fff;padding:28px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,0.12);width:340px;text-align:center}
+        input{width:90%;padding:10px;margin:8px 0;border-radius:6px;border:1px solid #ccc}
+        button{width:95%;padding:10px;border-radius:6px;border:0;background:#28a745;color:#fff;font-weight:700}
+        .flash{margin-top:12px;padding:8px;border-radius:6px}
+        .flash.error{background:#f8d7da;color:#721c24}
+        .flash.success{background:#d4edda;color:#155724}
+    </style>
+</head>
+<body>          
+<div class="card">
+    <h2>Login</h2>
+    <form method="POST">
+        <input name="phone" placeholder="Phone" required>
+        <input name="password" type="password" placeholder="Password" required>
+        <button type="submit">Login</button>
+    </form>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    <p style="margin-top:12px">Don't have an account? <a href="{{ url_for('signup') }}">Signup</a></p>
+</div>
+</body>
+</html>

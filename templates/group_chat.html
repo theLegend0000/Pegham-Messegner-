@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+    <title>Group Chat</title>
+    <style>
+        body { font-family: Arial; background:#eef2f5; padding:40px; }
+        .chatbox { background:white; padding:20px; max-width:600px; margin:auto; border-radius:8px; }
+        .msg { background:#f1f1f1; padding:10px; margin-top:5px; border-radius:5px; }
+        input, button { width:100%; padding:10px; margin-top:10px; }
+        button { background:#007bff; color:white; border:none; border-radius:5px; }
+    </style>
+</head>
+<body>
+
+
+<div class="chatbox">
+    <h2>{{ group_name }}</h2>
+
+    <div>
+        {% for m in messages %}
+            <div class="msg"><b>{{ m.sender }}:</b> {{ m.message }}</div>
+        {% endfor %}
+    </div>
+
+    <form method="POST" action="/send_group_message">
+        <input type="hidden" name="group_id" value="{{ group_id }}">
+        <input name="message" placeholder="Type message..." required>
+        <button type="submit">Send</button>
+    </form>
+
+    {% if is_admin %}
+        <hr>
+        <h3>Admin Panel</h3>
+
+        <form method="POST" action="/add_member">
+            <input type="hidden" name="group_id" value="{{ group_id }}">
+            <input name="username" placeholder="Add member (username)">
+            <button>Add</button>
+        </form>
+
+        <form method="POST" action="/remove_member">
+            <input type="hidden" name="group_id" value="{{ group_id }}">
+            <input name="username" placeholder="Remove member (username)">
+            <button>Remove</button>
+        </form>
+    {% endif %}
+
+    <br>
+    <a href="/groups">← Back to Groups</a>
+</div>
+</body>
+</html>

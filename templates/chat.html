@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Chat</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #eef2f5;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .wrap {
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            gap: 20px;
+        }
+
+        .left {
+            width: 260px;
+            background: #fff;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        .right {
+            flex: 1;
+            background: #fff;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        #onlineList {
+            height: 400px;
+            overflow: auto;
+        }
+
+        #chatbox {
+            height: 400px;
+            overflow: auto;
+            padding: 8px;
+            border: 1px solid #e6e6e6;
+            border-radius: 6px;
+            background: #fafafa;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 8px;
+            margin: 8px 0;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 0;
+            background: #28a745;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .msg {
+            margin: 6px 0;
+            padding: 6px;
+            border-radius: 6px;
+        }
+
+        .msg.me {
+            background: #d4ffd9;
+            text-align: right;
+        }
+
+        .msg.other {
+            background: #fff;
+        }
+
+        .fileLink {
+            display: block;
+            margin-top: 6px;
+            color: #0366d6;
+        }
+
+        .status {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        /* ============ RESPONSIVE ============= */
+        @media (max-width: 768px) {
+            .wrap {
+                flex-direction: column;
+            }
+            .left {
+                width: 100%;
+                order: 2;
+            }
+            .right {
+                width: 100%;
+                order: 1;
+            }
+            #chatbox {
+                height: 320px;
+            }
+            #onlineList {
+                height: 200px;
+            }
+
+            .sendRow,
+            .fileRow {
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 480px) {
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrap">
+
+    <!-- LEFT SIDEBAR -->
+    <div class="left">
+        <h3 style="margin-top:0">Online</h3>
+        <div id="onlineList">Loading...</div>
+
+        <!-- ADD THIS BUTTON ANYWHERE YOU WANT, e.g. TOP RIGHT CORNER -->
+
+<a href="/groups">
+    <button style="margin-bottom:10px;width:100%;padding:10px;background:#007bff;color:white;border:none;border-radius:6px;cursor:pointer;">
+        Group Chat
+    </button>
+</a>
+
+    </div>
+
+    <!-- MAIN CHAT AREA -->
+    <div class="right">
+
+        <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3 style="margin:0">Chat — {{ username }}</h3>
+            <div class="status" id="connStatus">Connecting...</div>
+        </div>
+
+        <label>Send to (username):</label>
+        <input id="recipient" placeholder="Select from list or type username" />
+
+        <div id="chatbox"></div>
+
+
+        <!-- under chatbox -->
+        <div id="typingIndicator" style="display:none; font-style: italic; color: gray; margin-top:4px;"></div>
+
+
+        <!-- MESSAGE ROW -->
+        <div class="sendRow" style="margin-top:10px;display:flex;gap:8px;align-items:center">
+            <input id="message" placeholder="Type message..." style="flex:1" />
+            <button onclick="sendMessage()">Send</button>
+        </div>
+
+        <!-- FILE ROW -->
+        <div class="fileRow" style="margin-top:8px;display:flex;gap:8px;align-items:center">
+            <input type="file" id="fileInput" style="flex:1">
+            <button onclick="sendFile()">Send File</button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+const username = "{{ username }}";
+const socket = io();
+
+// DOM
+const chatbox = document.getElementById('chatbox');
+const onlineList = document.getElementById('onlineList');
+const recipientInput = document.getElementById('recipient');
+const connStatus = document.getElementById('connStatus');
+
+function addMessage(text, who='other', isMe=false) {
+    const p = document.createElement('div');
+    p.className = 'msg ' + (isMe ? 'me' : 'other');
+    p.innerHTML = text;
+    chatbox.appendChild(p);
+    chatbox.scrollTop = chatbox.scrollHeight;
+}
+
+socket.on('connect', () => {
+    connStatus.innerText = 'Connected';
+    socket.emit('join', { username });
+});
+
+socket.on('error', (data) => {
+    if (data?.msg) {
+        addMessage('<i style="color:#b00">Error: ' + data.msg + '</i>');
+    }
+});
+
+socket.on('online_users', (list) => {
+    onlineList.innerHTML = '';
+    if (!list?.length) {
+        onlineList.innerText = "No one online";
+        return;
+    }
+    list.forEach(u => {
+        const d = document.createElement('div');
+        d.style.padding = '6px';
+        d.style.borderBottom = '1px solid #eee';
+        d.style.cursor = 'pointer';
+        d.innerText = u;
+        d.onclick = () => recipientInput.value = u;
+        onlineList.appendChild(d);
+    });
+});
+
+socket.on('user_joined', d => addMessage('<i style="color:#066">'+d.username+' joined.</i>'));
+socket.on('user_left', d => addMessage('<i style="color:#666">'+d.username+' left.</i>'));
+
+socket.on('receive_message', (data) => {
+    const sender = data.sender;
+    const msg = data.message;
+
+    if (sender === 'Me') {
+        addMessage('<b>You:</b> ' + msg, 'me', true);
+    } else {
+        addMessage('<b>' + sender + ':</b> ' + msg);
+    }
+});
+
+socket.on('receive_file', (data) => {
+    const { sender, filename, filedata } = data;
+
+    const link = document.createElement('a');
+    link.href = 'data:application/octet-stream;base64,' + filedata;
+    link.download = filename;
+    link.innerText = sender + ' sent: ' + filename;
+    link.className = 'fileLink';
+
+    const wrap = document.createElement('div');
+    wrap.className = (sender === 'Me') ? 'msg me' : 'msg other';
+    wrap.appendChild(link);
+
+    chatbox.appendChild(wrap);
+    chatbox.scrollTop = chatbox.scrollHeight;
+});
+
+function sendMessage() {
+    const recipient = recipientInput.value.trim();
+    const msg = document.getElementById('message').value.trim();
+
+    if (!recipient) return alert("Choose recipient");
+    if (!msg) return;
+
+    socket.emit('send_message', { sender: username, recipient, message: msg });
+    document.getElementById('message').value = '';
+}
+
+function sendFile() {
+    const recipient = recipientInput.value.trim();
+    const fi = document.getElementById('fileInput');
+
+    if (!recipient) return alert("Choose recipient");
+    if (!fi.files.length) return alert("Select file");
+
+    const file = fi.files[0];
+    const reader = new FileReader();
+
+    reader.onload = e => {
+        const base64 = e.target.result.split(',')[1];
+        socket.emit('send_file', { sender: username, recipient, filename: file.name, filedata: base64 });
+        fi.value = "";
+    };
+
+    reader.readAsDataURL(file);
+}
+
+// Typing indicator logic
+const messageInput = document.getElementById('message');
+let typingTimeout;
+
+messageInput.addEventListener('input', () => {
+    const recipient = recipientInput.value.trim();
+    if (!recipient) return; 
+
+    socket.emit('typing', { sender: username, recipient });
+
+    clearTimeout(typingTimeout);
+    typingTimeout = setTimeout(() => {
+        socket.emit('stop_typing', { sender: username, recipient });
+    }, 1000); // 1 second inactivity
+});
+
+// Receive typing updates
+const typingIndicator = document.getElementById('typingIndicator');
+
+socket.on('typing', (data) => {
+    typingIndicator.innerText = `${data.sender} is typing...`;
+    typingIndicator.style.display = 'block';
+});
+
+socket.on('stop_typing', (data) => {
+    typingIndicator.style.display = 'none';
+});
+</script>
+
+</body>
+</html>
